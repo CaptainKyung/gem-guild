@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보석상 길드</title>
+<meta name="description" content="보석을 모아 카드를 사고 귀족을 맞이하는 온라인 보드게임. 친구와 방 코드로 대전하거나 AI와 연습하세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 르네상스 보석 상인의 거래 탁자 — 차분하지만 보석이 빛나는 게임
+   IDEA: 황동 테두리의 상인 탁자 위에 놓인 카드와 보석 칩
+   PICTURE: 게임판 자체(귀족 줄, 3단 카드 진열, 보석 은행)
+   COLOUR and TYPE: 석재 바탕 + 짙은 호두나무 탁자, 황동 강조, 보석 5색 / Cinzel 숫자 + Noto Sans KR
+   LAYOUT: 왼쪽 진열대, 오른쪽 은행·플레이어, 600px 아래는 세로로 */
+:root{color-scheme:light dark;--bg:light-dark(#ece7de,#121418);--ink:light-dark(#1e1a16,#eee9e0);--mute:light-dark(#6b6259,#a49b90);--table:light-dark(#3b2a1e,#241a13);--tink:#f3ead9;--panel:light-dark(#fffdf8,#1c1f25);--line:light-dark(#d8cfc2,#30343c);--brass:#c9962e;--hi:light-dark(#fff3cf,#3a3220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.num{font-family:Cinzel,serif;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(3vw,14px);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font:800 22px/1 Cinzel,"Noto Sans KR",serif;letter-spacing:.02em}
+.top h1 span{font-family:"Noto Sans KR";font-weight:800}
+#status{margin-left:auto;color:var(--mute);font-size:14px;text-align:right}
+#status b{color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.pri{background:var(--brass);border-color:var(--brass);color:#1c1408}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+</style>
+<header class="top">
+  <h1><span>보석상 길드</span></h1>
+  <div id="status">게임을 준비하세요</div>
+</header>
+
+<style>
+#auth{display:none;padding:clamp(24px,5vw,64px) 16px}
+.authbox{max-width:420px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:16px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.authbox h2{margin:0;font-size:24px;line-height:1.2}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tabs button{min-height:44px;border:0;background:transparent;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--brass);color:#1c1408}
+#authForm{display:grid;gap:12px}
+#authForm label{font-weight:600;font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+#authForm input{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;min-height:36px;justify-self:start;padding:0}
+#authMsg{min-height:1.4em;margin:0;font-size:14px;color:#c0392b}
+.acct{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--hi);border-radius:12px;padding:10px 14px;font-size:15px}
+.acct span{flex:1}
+</style>
+<section id="auth">
+  <div class="authbox">
+    <h2>보석상 길드</h2>
+    <div class="tabs" role="tablist"><button id="tabIn" role="tab" type="button">로그인</button><button id="tabUp" role="tab" type="button">회원가입</button></div>
+    <form id="authForm" novalidate>
+      <div><label for="em">이메일</label><input id="em" type="email" autocomplete="email" required></div>
+      <div><label for="pw">비밀번호 (6자 이상)</label><input id="pw" type="password" autocomplete="current-password" required minlength="6"></div>
+      <div id="nickRow" style="display:none"><label for="nick">닉네임</label><input id="nick" maxlength="12" autocomplete="nickname"></div>
+      <button class="btn pri" id="authGo" type="submit">로그인</button>
+      <button class="linkbtn" id="resetBtn" type="button">비밀번호를 잊었어요</button>
+    </form>
+    <p id="authMsg" role="status"></p>
+    <button class="btn" id="guestBtn" type="button">로그인 없이 AI와 연습하기</button>
+  </div>
+</section>
+
+<style>
+#start{padding:clamp(20px,4vw,48px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);max-width:1180px;margin:0 auto}
+.hero{background:var(--table);color:var(--tink);border-radius:18px;padding:28px;position:relative;overflow:hidden;min-height:340px;box-shadow:inset 0 0 0 3px #5b432c}
+.hero h2{font:800 clamp(30px,4vw,44px)/1.08 "Noto Sans KR";margin:0 0 10px;text-wrap:balance}
+.hero p{margin:0;max-width:34ch;color:#d9ccb6}
+.fan{position:absolute;right:6%;bottom:-30px;width:52%;max-width:330px;aspect-ratio:1.25}
+.fan img{position:absolute;width:42%;border-radius:8px;box-shadow:0 8px 18px rgba(0,0,0,.5);bottom:0}
+.fan img:nth-child(1){left:0;transform:rotate(-12deg)}.fan img:nth-child(2){left:28%;transform:rotate(-2deg);bottom:12px}.fan img:nth-child(3){left:56%;transform:rotate(9deg)}
+.fan .tok{width:24%;left:-14%;bottom:36px;transform:none;box-shadow:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}.fan .t2{left:-4%;bottom:6px}
+@media(max-width:760px){.fan{width:46%}}
+.form{display:grid;gap:18px;align-content:start}
+.form label{font-weight:600;font-size:14px;color:var(--mute)}
+.form input,.form select{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}
+.card2{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.card2 h3{margin:0;font-size:17px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.note{font-size:13px;color:var(--mute);margin:0}
+details.rules{font-size:14px;color:var(--mute)}
+details.rules summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+details.rules li{margin:4px 0}
+@media(max-width:760px){#start{grid-template-columns:minmax(0,1fr)}.hero{min-height:240px}}
+</style>
+<section id="start">
+  <div class="hero">
+    <h2>보석을 모아 카드를 사고, 귀족을 맞이하세요</h2>
+    <p>보석 칩으로 개발 카드를 사면 그 카드가 영구 할인이 됩니다. 먼저 15점을 넘긴 라운드가 끝나면 점수가 가장 높은 상인이 이깁니다.</p>
+    <div class="fan" aria-hidden="true"><img src="cards/L3-73.webp" alt=""><img src="cards/L2-54.webp" alt=""><img src="cards/L1-07.webp" alt=""><img class="tok" src="tokens/token_gold.webp" alt=""><img class="tok t2" src="tokens/token_red.webp" alt=""></div>
+  </div>
+  <div class="form">
+    <div class="acct" id="acct"></div>
+    <div><label for="nm">게임에서 쓸 이름</label><input id="nm" maxlength="12" placeholder="이름 (최대 12자)" autocomplete="nickname"></div>
+    <div class="card2">
+      <h3>AI와 바로 하기</h3>
+      <div class="row">
+        <select id="aiN" aria-label="AI 수"><option value="1">AI 1명</option><option value="2" selected>AI 2명</option><option value="3">AI 3명</option></select>
+        <select id="aiL" aria-label="AI 난이도"><option value="1">쉬움</option><option value="2" selected>보통</option><option value="3">어려움</option></select>
+      </div>
+      <button class="btn pri" id="soloBtn">혼자 시작</button>
+    </div>
+    <div class="card2">
+      <h3>친구와 온라인으로</h3>
+      <button class="btn pri" id="hostBtn" disabled>방 만들기</button>
+      <div class="row"><input id="codeIn" maxlength="4" placeholder="방 코드 4자리" autocomplete="off" aria-label="방 코드"><button class="btn" id="joinBtn" disabled>참가</button></div>
+      <p class="note" id="netNote"></p>
+    </div>
+    <details class="rules"><summary>규칙 요약</summary><ul>
+      <li>차례마다 하나만: 서로 다른 보석 3개 / 4개 이상 남은 색 2개 / 카드 예약(황금 1개, 최대 3장) / 카드 구매.</li>
+      <li>산 카드의 보석은 이후 구매에서 영구 할인. 황금은 아무 색으로나 쓸 수 있음.</li>
+      <li>보석은 10개까지만 보유. 넘으면 골라서 반납.</li>
+      <li>조건을 채우면 귀족이 자동으로 방문(+3점). 누군가 15점에 닿으면 그 라운드까지만 진행, 동점이면 카드 수가 적은 쪽이 승리.</li>
+    </ul></details>
+  </div>
+</section>
+
+<style>
+#wait{display:none;padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:760px;margin:0 auto}
+.code{font:800 clamp(44px,9vw,72px)/1 Cinzel,serif;letter-spacing:.12em;color:var(--brass);margin:6px 0 4px}
+.seats{display:grid;gap:10px;margin:18px 0}
+.seat{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);flex-wrap:wrap}
+.seat .who{font-weight:700;flex:1}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--hi);color:var(--ink);font-weight:600}
+</style>
+<section id="wait">
+  <p class="note">방 코드 — 친구에게 이 코드와 이 페이지를 공유하세요</p>
+  <div class="code" id="wCode">----</div>
+  <div class="seats" id="wSeats"></div>
+  <div class="row" id="wHost">
+    <select id="wAiL" aria-label="추가할 AI 난이도"><option value="1">쉬움 AI</option><option value="2" selected>보통 AI</option><option value="3">어려움 AI</option></select>
+    <button class="btn" id="addAi">AI 자리 추가</button>
+    <button class="btn pri" id="goBtn">게임 시작</button>
+  </div>
+  <p class="note" id="wNote"></p>
+  <div class="row" style="margin-top:14px"><button class="btn" id="wLeave" style="flex:0 0 auto">나가기</button></div>
+</section>
+
+<style>
+#game{display:none;padding:14px max(2vw,10px) 28px;max-width:1320px;margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:16px}
+.table{background:var(--table);border-radius:18px;padding:clamp(10px,1.6vw,18px);box-shadow:inset 0 0 0 3px #5b432c;display:grid;gap:12px;align-content:start}
+.nobles{display:flex;gap:8px;flex-wrap:wrap}
+.noble{width:clamp(70px,9vw,104px);aspect-ratio:300/383;border-radius:10px;object-fit:cover;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.lvrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,.8vw,10px)}
+.nobles,.lvrow{width:100%;max-width:min(100%,calc((100vh - 230px) * .62 + 40px),660px);margin-inline:auto}.log{max-width:660px;margin-inline:auto;width:100%}
+.card,.deck,.slot{aspect-ratio:9/16;border-radius:10px;position:relative}
+.card{border:0;padding:0;border-radius:6%/3.4%;background:center/cover no-repeat;box-shadow:0 4px 0 rgba(0,0,0,.4),0 0 0 1px rgba(0,0,0,.5);transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card.can{box-shadow:0 0 0 3px var(--brass),0 0 16px 2px rgba(201,150,46,.7),0 4px 0 rgba(0,0,0,.4)}
+.deck{border:2px solid #7a5a32;color:#f3ead9;display:grid;place-items:center;text-align:center;font-size:12px;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.deck.l0{background:repeating-linear-gradient(45deg,#2c6b46 0 6px,#255b3b 6px 12px)}
+.deck.l1{background:repeating-linear-gradient(45deg,#a7791f 0 6px,#916919 6px 12px)}
+.deck.l2{background:repeating-linear-gradient(45deg,#2c4f8f 0 6px,#25437a 6px 12px)}
+.deck .num{font-size:clamp(16px,2.2vw,22px);display:block}
+.slot{border:2px dashed #6b5238}
+.sq{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:var(--g);color:#fff;font:800 11px/1 Cinzel,serif;border:1px solid rgba(0,0,0,.35)}
+.sq.lt{color:#222}
+.log{color:#d9ccb6;font-size:13px;display:grid;gap:2px}
+</style>
+<section id="game">
+  <div class="table" id="board"></div>
+  <style>
+  .side{display:grid;gap:12px;align-content:start}
+  .bank{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+  .chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .chip{aspect-ratio:1;border-radius:50%;border:0;background:center/cover no-repeat;position:relative;min-height:44px;padding:0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.chip .n{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);background:#1c140c;color:#f3ead9;font:800 14px/1 Cinzel,serif;padding:3px 7px;border-radius:99px;border:1px solid var(--brass)}
+.chip:disabled .n{opacity:.75}
+    .chip[aria-pressed=true]{outline:3px solid var(--brass);outline-offset:2px}
+  .chip .x{position:absolute;top:-6px;right:-6px;background:var(--brass);color:#1c1408;border-radius:99px;font-size:11px;padding:1px 6px;font-family:"Noto Sans KR"}
+  .players{display:grid;gap:8px}
+  .pl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+  .pl.turn{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
+  .pl .hd{display:flex;align-items:center;gap:8px}
+  .pl .hd b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl .score{font:800 26px/1 Cinzel,serif;color:var(--brass)}
+  .mini{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute)}
+  .tk{display:inline-grid;place-items:end;width:26px;height:26px;border-radius:50%;background:center/cover no-repeat;position:relative}
+.tk b{font:800 11px/1 Cinzel,serif;background:#1c140c;color:#f3ead9;border-radius:99px;padding:2px 4px;transform:translate(4px,3px)}
+    .res{display:grid;grid-template-columns:repeat(3,minmax(0,72px));gap:6px}
+  .res .card,.res .deck{font-size:10px}
+  #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#2b1d12;color:#f3ead9;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+  #toast.on{opacity:1}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:20;padding:16px}
+  #modal .box{background:var(--panel);border-radius:16px;padding:18px;max-width:420px;width:100%;display:grid;gap:14px}
+  #modal .big{width:180px;margin:0 auto}
+  @media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <div class="side">
+    <div class="bank" id="bank"></div>
+    <div class="players" id="players"></div>
+  </div>
+</section>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toast" role="status"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
